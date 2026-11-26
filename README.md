@@ -1,6 +1,6 @@
 # AstrBot Enhance Mode
 
-**Version**: `v0.2.4`  
+**Version**: `v0.2.4+activity.1`
 **Author**: `阿汐`
 
 `astrbot_plugin_astrbot_enhance_mode` 是 AstrBot 的群聊增强插件，提供 React 群聊上下文、主动回复、标签解析、封禁控制、Memory RAG、网页浏览与可视化 WebUI。
@@ -166,6 +166,21 @@ agent-browser install
 | `model_choice_provider_id` | string | `""` | `model_choice` 判定模型的提供商 ID，空则使用当前会话默认提供商 |
 | `model_choice_prompt` | string | schema 默认值 | 判定提示词，支持占位符 |
 | `whitelist` | string | `""` | 逗号分隔来源/群号白名单 |
+
+### 分时段主动回复与群消息统计
+
+打开 `group_features.react_mode_enable` 和 `active_reply.enable`，将 `active_reply.mode` 设为 `model_choice`。判定使用 AstrBot 全局时区和当前群聊上下文，继续按 `model_stack_size` 累计消息后触发。
+
+| 时段 | 主动回复活跃度参考 |
+| --- | --- |
+| 01:00–08:00 | 约 5% |
+| 08:00–11:00 | 约 20% |
+| 11:00–23:00 | 约 30%–40% |
+| 23:00–次日 01:00 | 约 10% |
+
+模型收到最近 60 分钟滚动统计中的机器人发送数、群消息总数和发言占比。总数包含机器人的已观测发送。不同平台实例的同号群分别统计。统计覆盖插件收到的入站群消息和通过这些群消息事件送达的回复，按平台发送链计数，原生流式回复按一条计。滚动窗口从本次插件加载后开始累计。
+
+百分比供模型权衡日常活跃度。模型仍根据话题进展、参与者和自然接话点选择 `REPLY` 或 `SKIP`。原有自定义提示词也会附加时间、统计和插话规则。自定义模板可用 `{current_time}`、`{activity_target}`、`{bot_message_count}`、`{total_message_count}` 引用这些数据。
 
 ### `memory_rag`
 

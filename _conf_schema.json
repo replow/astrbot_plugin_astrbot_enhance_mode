@@ -93,9 +93,9 @@
             },
             "model_choice_prompt": {
                 "description": "模型判定提示词",
-                "hint": "可使用 {stack_size}、{messages}、{history_count}、{history_context}、{persona_name}、{persona_mask} 占位符，模型需只输出 REPLY 或 SKIP。",
+                "hint": "可使用 {stack_size}、{messages}、{history_count}、{history_context}、{persona_name}、{persona_mask}、{current_time}、{activity_target}、{bot_message_count}、{total_message_count}。插件会附加当前时间、活跃度参考、本群近 60 分钟消息统计和 REPLY/SKIP 判定规则。",
                 "type": "string",
-                "default": "你当前的人格面具是：{persona_name}\n人格设定如下：\n{persona_mask}\n\n你正在群聊中扮演助手。以下是最近 {stack_size} 条群聊消息：\n{messages}\n\n额外历史上下文（最近 {history_count} 条）：\n{history_context}\n\n请严格站在该人格的角度判断你是否应该主动回复。如果需要回复，只输出 REPLY；如果不需要回复，只输出 SKIP。"
+                "default": "你当前的人格面具是：{persona_name}\n人格设定如下：\n{persona_mask}\n\n你正在群聊中扮演助手。以下是最近 {stack_size} 条群聊消息：\n{messages}\n\n额外历史上下文（最近 {history_count} 条）：\n{history_context}\n\n请先理解群里在聊什么、谁在和谁交流，再按当前人格判断现在是否适合插话。"
             },
             "whitelist": {
                 "description": "白名单",

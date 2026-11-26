@@ -9,8 +9,7 @@ DEFAULT_MODEL_CHOICE_PROMPT = (
     "{messages}\n\n"
     "额外历史上下文（最近 {history_count} 条）：\n"
     "{history_context}\n\n"
-    "请严格站在该人格的角度判断你是否应该主动回复。"
-    "如果需要回复，只输出 REPLY；如果不需要回复，只输出 SKIP。"
+    "请先理解群里在聊什么、谁在和谁交流，再按当前人格判断现在是否适合插话。"
 )
 DEFAULT_WEB_SEARCH_SYSTEM_PROMPT = (
     "You are a web research assistant. Use live web search/browsing when answering. "
