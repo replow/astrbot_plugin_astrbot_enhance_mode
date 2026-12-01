@@ -67,9 +67,9 @@ class GroupMessageStats:
 
 def activity_reference(hour: int) -> str:
     if 1 <= hour < 8:
-        return "约 5%"
+        return "约 15%"
     if 8 <= hour < 11:
-        return "约 20%"
+        return "约 30%"
     if 11 <= hour < 23:
-        return "约 30%–40%"
-    return "约 10%"
+        return "约 40%–50%"
+    return "约 20%"
