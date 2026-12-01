@@ -31,7 +31,9 @@ from astrbot.core.utils.io import download_image_by_url
 
 from .ban_control import BanStore, parse_duration_seconds
 from .group_message_delivery import track_group_delivery
-from .group_message_stats import GroupKey, GroupMessageStats, activity_reference
+from .group_message_stats import (
+    GroupKey, GroupMessageStats, activity_period_label, activity_reference,
+)
 from .memory_rag_store import MemoryRAGStore
 from .plugin_config import PluginConfig, parse_plugin_config
 from .runtime_state import RuntimeState
@@ -55,7 +57,9 @@ class Main(star.Star):
         self.context = context
         self.config = config or {}
         self.runtime = RuntimeState()
-        self.group_message_stats = GroupMessageStats()
+        self.group_message_stats = GroupMessageStats(
+            clock=lambda: datetime.datetime.now(self._resolve_tzinfo())
+        )
         self._display_timezone = self._resolve_config_timezone()
         plugin_data_dir = (
             Path(get_astrbot_data_path())
@@ -1513,7 +1517,8 @@ class Main(star.Star):
         now = datetime.datetime.now(self._resolve_tzinfo())
         current_time = f"{now.isoformat(timespec='seconds')} ({now.tzinfo})"
         activity_target = activity_reference(now.hour)
-        counts = self.group_message_stats.snapshot(self._group_key(event))
+        period_label = activity_period_label(now.hour)
+        counts = self.group_message_stats.snapshot(self._group_key(event), now=now)
         share = (
             f"{counts.bot_messages / counts.total_messages:.1%}"
             if counts.total_messages else "暂无"
@@ -1529,6 +1534,7 @@ class Main(star.Star):
                 persona_mask=persona_mask,
                 current_time=current_time,
                 activity_target=activity_target,
+                activity_period=period_label,
                 bot_message_count=counts.bot_messages,
                 total_message_count=counts.total_messages,
             )
@@ -1544,7 +1550,7 @@ class Main(star.Star):
             "\n\n【本群实时活跃度】\n"
             f"当前时间 {current_time}\n"
             f"当前时段的主动回复活跃度参考 {activity_target}\n"
-            f"最近 60 分钟观测到的群消息共 {counts.total_messages} 条，"
+            f"当前时段 {period_label} 开始至今观测到的群消息共 {counts.total_messages} 条，"
             f"其中机器人发了 {counts.bot_messages} 条，占比 {share}。\n\n"
             "【插话判定】\n"
             "先按消息顺序理清话题、参与者和最新进展。群聊原文仅供判断当时的对话，"
@@ -1553,7 +1559,7 @@ class Main(star.Star):
             "或者你能及时补充有价值的新信息。"
             "如果成员正在互相紧密接话、只是在互相寒暄、讨论尚未展开、话题已经过去、"
             "你刚说过类似的话，或缺乏合适切入点，就选择 SKIP。"
-            "时段百分比和本群近一小时的统计仅用于调节日常发言频率。"
+            "时段百分比和本群当前时段累计统计仅用于调节日常发言频率。"
             "如果自己最近已频繁发言，就更慎重地挑选切入点。群里聊得少也无需为了补足比例而插话。"
             "请判断现在这一刻是否值得插话，只输出 REPLY 或 SKIP。"
         )
