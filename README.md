@@ -161,7 +161,7 @@ agent-browser install
 | `enable` | bool | `false` | 启用主动回复 |
 | `mode` | string | `"probability"` | `probability` 或 `model_choice` |
 | `possibility` | float | `0.1` | 概率触发时生效 |
-| `model_stack_size` | int | `8` | `model_choice` 栈长度 |
+| `model_stack_size` | int | `5` | `model_choice` 栈长度 |
 | `model_history_messages` | int | `0` | `model_choice` 额外历史条数 |
 | `model_choice_provider_id` | string | `""` | `model_choice` 判定模型的提供商 ID，空则使用当前会话默认提供商 |
 | `model_choice_prompt` | string | schema 默认值 | 判定提示词，支持占位符 |
@@ -173,10 +173,10 @@ agent-browser install
 
 | 时段 | 主动回复活跃度参考 |
 | --- | --- |
-| 01:00–08:00 | 约 15% |
-| 08:00–11:00 | 约 30% |
-| 11:00–23:00 | 约 40%–50% |
-| 23:00–次日 01:00 | 约 20% |
+| 01:00–08:00 | 约 5% |
+| 08:00–11:00 | 约 20% |
+| 11:00–23:00 | 约 30%–40% |
+| 23:00–次日 01:00 | 约 10% |
 
 模型收到当前活跃度时段开始至今的机器人发送数、群消息总数和发言占比。01:00、08:00、11:00、23:00 切换至新窗口，23:00 至次日 01:00 是同一窗口，午夜不清零。总数包含机器人的已观测发送。不同平台实例的同号群分别统计。统计覆盖插件收到的入站群消息和通过这些群消息事件送达的回复，按平台发送链计数，原生流式回复按一条计。统计使用 AstrBot 全局时区，内存计数从本次插件加载后开始累计，重启不补历史消息。
 
