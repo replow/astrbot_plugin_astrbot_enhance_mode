@@ -1,5 +1,7 @@
 """Count successful sends made through an observed group message event."""
 
+from collections.abc import Callable
+
 from astrbot.api.event import AstrMessageEvent
 from astrbot.api.message_components import Plain
 
@@ -22,6 +24,7 @@ def _has_content(chain) -> bool:
 
 def track_group_delivery(
     event: AstrMessageEvent, stats: GroupMessageStats, group: GroupKey, max_groups: int,
+    on_first_delivery: Callable[[], None] | None = None,
 ) -> None:
     if event.get_extra(_TRACKING_KEY):
         return
@@ -34,6 +37,8 @@ def track_group_delivery(
         nonlocal delivered
         delivered += 1
         stats.record(group, sent_by_bot=True, max_groups=max_groups)
+        if delivered == 1 and on_first_delivery is not None:
+            on_first_delivery()
 
     async def counted_send(message, *args, **kwargs):
         result = await send(message, *args, **kwargs)
