@@ -5,6 +5,7 @@ class RuntimeState:
     def __init__(self) -> None:
         self.session_chats: dict[str, list[str]] = defaultdict(list)
         self.active_reply_stacks: dict[str, list[str]] = defaultdict(list)
+        self.active_reply_followups: set[str] = set()
         self.model_choice_histories: dict[str, list[str]] = defaultdict(list)
         self.image_message_registry: dict[str, dict[str, dict[str, object]]] = (
             defaultdict(dict)
@@ -14,6 +15,7 @@ class RuntimeState:
     def _evict_origin_state(self, origin: str) -> None:
         self.session_chats.pop(origin, None)
         self.active_reply_stacks.pop(origin, None)
+        self.active_reply_followups.discard(origin)
         self.model_choice_histories.pop(origin, None)
         self.image_message_registry.pop(origin, None)
 
@@ -25,6 +27,11 @@ class RuntimeState:
         while len(self.origin_lru) > max_origins:
             oldest, _ = self.origin_lru.popitem(last=False)
             self._evict_origin_state(oldest)
+
+    def arm_active_reply_followup(self, origin: str, max_origins: int) -> None:
+        self.touch_origin(origin, max_origins)
+        self.active_reply_stacks[origin].clear()
+        self.active_reply_followups.add(origin)
 
     def cleanup_origin(self, origin: str) -> None:
         self._evict_origin_state(origin)
