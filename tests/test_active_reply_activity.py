@@ -23,8 +23,8 @@ from astrbot_plugin_astrbot_enhance_mode.runtime_state import RuntimeState
 @pytest.mark.parametrize(
     ("hour", "reference"),
     [
-        (0, "约 20%"), (1, "约 15%"), (7, "约 15%"), (8, "约 30%"),
-        (10, "约 30%"), (11, "约 40%–50%"), (22, "约 40%–50%"), (23, "约 20%"),
+        (0, "约 10%"), (1, "约 5%"), (7, "约 5%"), (8, "约 20%"),
+        (10, "约 20%"), (11, "约 30%–40%"), (22, "约 30%–40%"), (23, "约 10%"),
     ],
 )
 def test_reference_at_time_boundaries(hour, reference):
@@ -198,7 +198,7 @@ async def test_model_judges_with_current_time_and_per_group_counts(monkeypatch):
     assert len(generated) == 1
     prompt = judge.text_chat.await_args.kwargs["prompt"]
     assert "2026-11-26T02:00:00+08:00 (Asia/Shanghai)" in prompt
-    assert "主动回复活跃度参考 约 15%" in prompt
+    assert "主动回复活跃度参考 约 5%" in prompt
     assert "当前时段 01:00–08:00 开始至今" in prompt
     assert "群消息共 4 条，其中机器人发了 1 条" in prompt
     assert "只输出 REPLY 或 SKIP" in prompt
