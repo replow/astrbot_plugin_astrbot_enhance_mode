@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
@@ -23,16 +23,17 @@ from astrbot_plugin_astrbot_enhance_mode.runtime_state import RuntimeState
 @pytest.mark.parametrize(
     ("hour", "reference"),
     [
-        (0, "约 10%"), (1, "约 5%"), (7, "约 5%"), (8, "约 20%"),
-        (10, "约 20%"), (11, "约 30%–40%"), (22, "约 30%–40%"), (23, "约 10%"),
+        (0, "约 20%"), (1, "约 15%"), (7, "约 15%"), (8, "约 30%"),
+        (10, "约 30%"), (11, "约 40%–50%"), (22, "约 40%–50%"), (23, "约 20%"),
     ],
 )
 def test_reference_at_time_boundaries(hour, reference):
     assert activity_reference(hour) == reference
 
 
-def test_rolling_counts_and_group_isolation():
-    now = [100.0]
+def test_period_counts_and_group_isolation():
+    tz = ZoneInfo("Asia/Shanghai")
+    now = [datetime(2026, 11, 26, 11, 0, tzinfo=tz)]
     stats = GroupMessageStats(lambda: now[0])
     group = ("onebot", "123")
     other_group = ("onebot", "456")
@@ -42,17 +43,22 @@ def test_rolling_counts_and_group_isolation():
     stats.record(group, message_id="1")
     stats.record(other_group, message_id="1")
     stats.record(other_platform, message_id="1")
-    now[0] += 1
+    now[0] += timedelta(hours=5)
     stats.record(group, sent_by_bot=True)
     assert stats.snapshot(group) == MessageCounts(1, 2)
     assert stats.snapshot(other_group) == stats.snapshot(other_platform) == MessageCounts(0, 1)
 
-    now[0] = 3700.0
-    assert stats.snapshot(group) == MessageCounts(1, 1)
-    assert stats.snapshot(other_group) == MessageCounts()
+    now[0] = datetime(2026, 11, 26, 23, 0, tzinfo=tz)
+    assert stats.snapshot(group) == stats.snapshot(other_group) == MessageCounts()
     stats.record(group, message_id="1")
-    now[0] = 3701.0
-    assert stats.snapshot(group) == MessageCounts(0, 1)
+    now[0] = datetime(2026, 11, 27, 0, 30, tzinfo=tz)
+    stats.record(group, sent_by_bot=True)
+    assert stats.snapshot(group) == MessageCounts(1, 2)
+    for hour in (1, 8, 11, 23):
+        now[0] = datetime(2026, 11, 27, hour, 0, tzinfo=tz)
+        assert stats.snapshot(group) == MessageCounts()
+        stats.record(group, message_id="1")
+        assert stats.snapshot(group) == MessageCounts(0, 1)
 
 
 class _Event:
@@ -107,7 +113,7 @@ class _Event:
 
 @pytest.mark.asyncio
 async def test_delivery_counts_success_and_avoids_streaming_double_count():
-    stats = GroupMessageStats()
+    stats = GroupMessageStats(lambda: datetime(2026, 11, 26, 12, 0))
     group = ("onebot", "123")
     event = _Event()
     track_group_delivery(event, stats, group, 10)
@@ -143,8 +149,10 @@ async def test_model_judges_with_current_time_and_per_group_counts(monkeypatch):
     monkeypatch.setattr(main_module.datetime, "datetime", FixedDatetime)
     plugin = Main.__new__(Main)
     plugin.runtime = RuntimeState()
-    plugin.group_message_stats = GroupMessageStats()
     plugin._resolve_tzinfo = lambda: ZoneInfo("Asia/Shanghai")
+    plugin.group_message_stats = GroupMessageStats(
+        clock=lambda: main_module.datetime.datetime.now(plugin._resolve_tzinfo())
+    )
     plugin._resolve_persona_mask = AsyncMock(return_value=("assistant", "聊天助理"))
     judge = SimpleNamespace(text_chat=AsyncMock(side_effect=[
         SimpleNamespace(completion_text="REPLY with explanation"),
@@ -190,7 +198,8 @@ async def test_model_judges_with_current_time_and_per_group_counts(monkeypatch):
     assert len(generated) == 1
     prompt = judge.text_chat.await_args.kwargs["prompt"]
     assert "2026-11-26T02:00:00+08:00 (Asia/Shanghai)" in prompt
-    assert "主动回复活跃度参考 约 5%" in prompt
+    assert "主动回复活跃度参考 约 15%" in prompt
+    assert "当前时段 01:00–08:00 开始至今" in prompt
     assert "群消息共 4 条，其中机器人发了 1 条" in prompt
     assert "只输出 REPLY 或 SKIP" in prompt
     assert prompt.count("#msg13") == 1
