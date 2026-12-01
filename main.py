@@ -1621,23 +1621,30 @@ class Main(star.Star):
         if len(history) > history_limit:
             del history[:-history_limit]
 
+        is_followup = origin in self.runtime.active_reply_followups
+        threshold = 3 if is_followup else ar.model_stack_size
+        trigger_reason = "followup" if is_followup else "stack_full"
         logger.info(
             "enhance-mode | model_choice | 栈填充 | "
-            f"origin={origin} progress={len(stack)}/{ar.model_stack_size} "
-            f"sender={sender_id}"
+            f"origin={origin} progress={len(stack)}/{threshold} "
+            f"trigger={trigger_reason} sender={sender_id}"
         )
 
-        if len(stack) < ar.model_stack_size:
+        if len(stack) < threshold:
             return False
 
-        messages = stack[-ar.model_stack_size :]
+        messages = stack[-threshold:]
         stack.clear()
+        # Consume the one-shot opportunity before awaiting the judge. A new
+        # window is armed only after another active reply is actually sent.
+        if is_followup:
+            self.runtime.active_reply_followups.discard(origin)
         should_reply = await self._judge_model_choice(
             event,
             cfg,
             origin,
             messages,
-            trigger_reason="stack_full",
+            trigger_reason=trigger_reason,
         )
         if should_reply:
             event.set_extra("_enhance_model_choice_context", messages)
@@ -1811,7 +1818,19 @@ class Main(star.Star):
         if sender_id and sender_id == event.get_self_id():
             return
         if group_key:
-            track_group_delivery(event, self.group_message_stats, group_key, group_max)
+            def on_first_delivery() -> None:
+                if (
+                    event.get_extra("_enhance_active_reply_triggered")
+                    and event.get_extra("_enhance_active_reply_mode") == "model_choice"
+                ):
+                    self.runtime.arm_active_reply_followup(
+                        event.unified_msg_origin, group_max
+                    )
+
+            track_group_delivery(
+                event, self.group_message_stats, group_key, group_max,
+                on_first_delivery=on_first_delivery,
+            )
             if event.get_messages():
                 self.group_message_stats.record(
                     group_key,
