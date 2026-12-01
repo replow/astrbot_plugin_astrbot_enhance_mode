@@ -76,7 +76,7 @@
                 "description": "模型触发栈长度",
                 "hint": "当 mode=model_choice 时生效，累计到该条数后触发一次模型判定。",
                 "type": "int",
-                "default": 8
+                "default": 5
             },
             "model_history_messages": {
                 "description": "模型判定历史条数",
@@ -336,7 +336,7 @@
                 "description": "监听端口",
                 "hint": "WebUI 服务端口，需避免和其他服务冲突。",
                 "type": "int",
-                "default": 8899
+                "default": 5899
             },
             "access_password": {
                 "description": "访问密码",
