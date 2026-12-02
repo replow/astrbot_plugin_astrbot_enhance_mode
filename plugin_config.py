@@ -2,6 +2,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Any
 
+from .group_message_stats import ActivitySchedule, parse_activity_schedule
+
 DEFAULT_MODEL_CHOICE_PROMPT = (
     "你当前的人格面具是：{persona_name}\n"
     "人格设定如下：\n{persona_mask}\n\n"
@@ -89,6 +91,8 @@ class ActiveReplyConfig:
     mode: str = "probability"
     possibility: float = 0.1
     model_stack_size: int = 5
+    followup_stack_size: int = 3
+    activity_schedule: ActivitySchedule = field(default_factory=lambda: parse_activity_schedule(None))
     model_history_messages: int = 0
     model_choice_provider_id: str = ""
     model_choice_prompt: str = DEFAULT_MODEL_CHOICE_PROMPT
@@ -236,6 +240,8 @@ def parse_plugin_config(raw: dict[str, Any] | None) -> PluginConfig:
         mode=mode,
         possibility=_to_probability(active_reply_raw.get("possibility"), 0.1),
         model_stack_size=max(1, _to_int(active_reply_raw.get("model_stack_size"), 5)),
+        followup_stack_size=max(1, _to_int(active_reply_raw.get("followup_stack_size"), 3)),
+        activity_schedule=parse_activity_schedule(active_reply_raw.get("activity_schedule")),
         model_history_messages=max(
             0, _to_int(active_reply_raw.get("model_history_messages"), 0)
         ),
