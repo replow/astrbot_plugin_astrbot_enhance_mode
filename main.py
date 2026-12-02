@@ -1516,8 +1516,9 @@ class Main(star.Star):
         persona_name, persona_mask = await self._resolve_persona_mask(event)
         now = datetime.datetime.now(self._resolve_tzinfo())
         current_time = f"{now.isoformat(timespec='seconds')} ({now.tzinfo})"
-        activity_target = activity_reference(now.hour)
-        period_label = activity_period_label(now.hour)
+        self.group_message_stats.configure(ar.activity_schedule)
+        activity_target = activity_reference(now.hour, now.minute, ar.activity_schedule)
+        period_label = activity_period_label(now.hour, now.minute, ar.activity_schedule)
         counts = self.group_message_stats.snapshot(self._group_key(event), now=now)
         share = (
             f"{counts.bot_messages / counts.total_messages:.1%}"
@@ -1622,13 +1623,14 @@ class Main(star.Star):
         history_limit = max(
             60,
             ar.model_stack_size * 6,
+            ar.followup_stack_size * 6,
             ar.model_history_messages * 6,
         )
         if len(history) > history_limit:
             del history[:-history_limit]
 
         is_followup = origin in self.runtime.active_reply_followups
-        threshold = 3 if is_followup else ar.model_stack_size
+        threshold = ar.followup_stack_size if is_followup else ar.model_stack_size
         trigger_reason = "followup" if is_followup else "stack_full"
         logger.info(
             "enhance-mode | model_choice | 栈填充 | "
@@ -1818,6 +1820,7 @@ class Main(star.Star):
             return
 
         cfg = self._cfg()
+        self.group_message_stats.configure(cfg.active_reply.activity_schedule)
         group_key = self._group_key(event)
         group_max = cfg.global_settings.lru_cache.max_origins
         sender_id = event.get_sender_id()
