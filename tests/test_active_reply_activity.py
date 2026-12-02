@@ -14,6 +14,8 @@ from astrbot_plugin_astrbot_enhance_mode.group_message_stats import (
     GroupMessageStats,
     MessageCounts,
     activity_reference,
+    activity_period_label,
+    parse_activity_schedule,
 )
 from astrbot_plugin_astrbot_enhance_mode.main import Main
 from astrbot_plugin_astrbot_enhance_mode.plugin_config import parse_plugin_config
@@ -209,3 +211,30 @@ async def test_model_judges_with_current_time_and_per_group_counts(monkeypatch):
     assert "#msg13" in reply_request.prompt
     assert "Choose the message(s)" in reply_request.prompt
     assert reply_request.contexts == ["existing context"]
+
+
+def test_configurable_schedule_and_counter_boundaries():
+    cfg = parse_plugin_config({"active_reply": {
+        "activity_schedule": "02:30=7\n09:15=25-35\n22:45=12",
+        "model_stack_size": 5, "followup_stack_size": 4,
+    }})
+    schedule = cfg.active_reply.activity_schedule
+    assert cfg.active_reply.model_stack_size == 5
+    assert cfg.active_reply.followup_stack_size == 4
+    assert activity_reference(9, 14, schedule) == "约 7%"
+    assert activity_reference(9, 15, schedule) == "约 25%–35%"
+    assert activity_period_label(0, 0, schedule) == "22:45–次日 02:30"
+    now = [datetime(2026, 11, 26, 9, 14)]
+    stats = GroupMessageStats(lambda: now[0])
+    stats.configure(schedule)
+    group = ("onebot", "123")
+    stats.record(group)
+    now[0] += timedelta(minutes=1)
+    assert stats.snapshot(group) == MessageCounts()
+    stats.record(group)
+    stats.configure(parse_activity_schedule("02:30=8\n09:15=40\n22:45=12"))
+    assert stats.snapshot(group) == MessageCounts(0, 1)
+    stats.configure(parse_activity_schedule("02:30=8\n09:00=40\n22:45=12"))
+    assert stats.snapshot(group) == MessageCounts()
+    with pytest.warns(RuntimeWarning):
+        assert parse_activity_schedule("25:00=120") == parse_activity_schedule(None)
