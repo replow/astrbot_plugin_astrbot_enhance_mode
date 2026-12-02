@@ -73,7 +73,7 @@
                 "default": 0.1
             },
             "model_stack_size": {
-                "description": "模型触发栈长度",
+                "description": "活跃度计数器（普通决策消息条数）",
                 "hint": "当 mode=model_choice 时生效，累计到该条数后触发一次模型判定。",
                 "type": "int",
                 "default": 5
@@ -102,6 +102,18 @@
                 "hint": "英文逗号分隔的 unified_msg_origin 或群 ID。留空表示所有群可触发。",
                 "type": "string",
                 "default": ""
+            },
+            "followup_stack_size": {
+                "description": "连续对话决策消息条数",
+                "hint": "主动回复后累计多少条消息触发一次额外决策。",
+                "type": "int",
+                "default": 3
+            },
+            "activity_schedule": {
+                "description": "分时段回复频率",
+                "hint": "每行 HH:MM=百分比 或 HH:MM=最低-最高，例如 11:00=30-40。下一行起始时间即上一时段结束时间，支持跨午夜；统计窗口同步使用这些边界。非法配置回退默认并告警。仅用于模型决策参考。",
+                "type": "string",
+                "default": "01:00=5\n08:00=20\n11:00=30-40\n23:00=10"
             }
         }
     },
