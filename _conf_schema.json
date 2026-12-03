@@ -93,7 +93,7 @@
             },
             "model_choice_prompt": {
                 "description": "模型判定提示词",
-                "hint": "可使用 {stack_size}、{messages}、{history_count}、{history_context}、{persona_name}、{persona_mask}、{current_time}、{activity_target}、{activity_period}、{bot_message_count}、{total_message_count}。插件会附加当前时间、活跃度参考、本群当前活跃度时段累计消息统计和 REPLY/SKIP 判定规则。",
+                "hint": "可使用 {stack_size}、{messages}、{history_count}、{history_context}、{persona_name}、{persona_mask}、{current_time}、{activity_target}、{activity_period}、{bot_message_count}、{total_message_count}。插件会附加当前时间、活跃度参考、本群分时普通决策通过率、连续对话统计、动态反馈及累计消息统计和 REPLY/SKIP 判定规则。",
                 "type": "string",
                 "default": "你当前的人格面具是：{persona_name}\n人格设定如下：\n{persona_mask}\n\n你正在群聊中扮演助手。以下是最近 {stack_size} 条群聊消息：\n{messages}\n\n额外历史上下文（最近 {history_count} 条）：\n{history_context}\n\n请先理解群里在聊什么、谁在和谁交流，再按当前人格判断现在是否适合插话。"
             },
@@ -111,9 +111,9 @@
             },
             "activity_schedule": {
                 "description": "分时段回复频率",
-                "hint": "每行 HH:MM=百分比 或 HH:MM=最低-最高，例如 11:00=30-40。下一行起始时间即上一时段结束时间，支持跨午夜；统计窗口同步使用这些边界。非法配置回退默认并告警。仅用于模型决策参考。",
+                "hint": "每行 HH:MM=百分比 或 HH:MM=最低-最高。目标为普通主动回复模型判定通过率（不等于群消息占比），用于动态反馈，不是硬性配额；连续对话独立统计。修改时段边界同步重置统计窗口，非法配置回退默认。",
                 "type": "string",
-                "default": "01:00=5\n08:00=20\n11:00=30-40\n23:00=10"
+                "default": "01:00=20\n08:00=35\n11:00=45-55\n23:00=25"
             }
         }
     },
